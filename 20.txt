@@ -1,0 +1,140 @@
+>> format long; 
+
+% ---------- Solución exacta vía dsolve ----------
+syms t x(t) y(t)
+eq1 = 8*diff(x,t) + 6*x + 2*y - 5*diff(y,t) == 66*exp(t)*cos(t) - 22*exp(t)*sin(t);
+eq2 = 7*diff(x,t) - 5*x - 7*y + 9*diff(y,t) ==  7*exp(t)*cos(t) - 64*exp(t)*sin(t);
+sol = dsolve([eq1, eq2], [x(0)==5, y(0)==3]);
+xe = matlabFunction(simplify(sol.x));
+ye = matlabFunction(simplify(sol.y));
+disp('x(t) exacta ='); disp(simplify(sol.x));
+disp('y(t) exacta ='); disp(simplify(sol.y));
+
+% ---------- RK4 sistema 2x2 ----------
+A = [8 -5; 7 9];
+b = @(t,Y) [ -6*Y(1) - 2*Y(2) + 66*exp(t)*cos(t) - 22*exp(t)*sin(t);
+              5*Y(1) + 7*Y(2) +  7*exp(t)*cos(t) - 64*exp(t)*sin(t) ];
+F = @(t,Y) A\b(t,Y);
+
+h = 1/80;  t0 = 0;  tf = 1/20;  N = round((tf-t0)/h);
+T = t0;    Y = [5; 3];
+
+fprintf('\n n      t              x_aprox             y_aprox\n');
+fprintf('%2d  %.6f   %.12f   %.12f\n', 0, T, Y(1), Y(2));
+
+for n = 1:N
+    K1 = F(T,        Y);
+    K2 = F(T + h/2,  Y + (h/2)*K1);
+    K3 = F(T + h/2,  Y + (h/2)*K2);
+    K4 = F(T + h,    Y + h*K3);
+    fprintf('\n--- Paso n=%d ---\n', n);
+    disp('K1 ='), disp(K1), disp('K2 ='), disp(K2)
+    disp('K3 ='), disp(K3), disp('K4 ='), disp(K4)
+    Y = Y + (h/6)*(K1 + 2*K2 + 2*K3 + K4);
+    T = T + h;
+    fprintf('%2d  %.6f   %.12f   %.12f\n', n, T, Y(1), Y(2));
+end
+
+% ---------- Comparación con la solución exacta ----------
+x_ex = double(xe(tf));  y_ex = double(ye(tf));
+fprintf('\n========== RESULTADOS FINALES en t = %.6f ==========\n', tf);
+fprintf('x_aprox = %.15f\n', Y(1));
+fprintf('x_exact = %.15f\n', x_ex);
+fprintf('|Err x| = %.3e\n',  abs(Y(1)-x_ex));
+fprintf('y_aprox = %.15f\n', Y(2));
+fprintf('y_exact = %.15f\n', y_ex);
+fprintf('|Err y| = %.3e\n',  abs(Y(2)-y_ex));
+x(t) exacta =
+5*exp(t)*cos(t)
+ 
+y(t) exacta =
+exp(t)*(3*cos(t) - sin(t))
+ 
+
+ n      t              x_aprox             y_aprox
+ 0  0.000000   5.000000000000   3.000000000000
+
+--- Paso n=1 ---
+K1 =
+     5
+     2
+
+K2 =
+   4.999810019830869
+   1.987369342380789
+
+K3 =
+   4.999797799518099
+   1.987316788385040
+
+K4 =
+   4.999212068316824
+   1.974371872375216
+
+ 1  0.012500   5.062496724390   3.024841133612
+
+--- Paso n=2 ---
+K1 =
+   4.999212219241159
+   1.974371085631916
+
+K2 =
+   4.998225900684354
+   1.961109802630066
+
+K3 =
+   4.998214403104162
+   1.961050855905079
+
+K4 =
+   4.996822429030788
+   1.947469408381949
+
+ 2  0.025000   5.124973631173   3.049353970719
+
+--- Paso n=3 ---
+K1 =
+   4.996822591164873
+   1.947468620452591
+
+K2 =
+   4.995020086919665
+   1.933564943988478
+
+K3 =
+   4.995009334006302
+   1.933499461354098
+
+K4 =
+   4.992791147388774
+   1.919269666033534
+
+ 3  0.037500   5.187410449048   3.073522443838
+
+--- Paso n=4 ---
+K1 =
+   4.992791320965081
+   1.919268877137417
+
+K2 =
+   4.990152539560198
+   1.904710944494114
+
+K3 =
+   4.990142553567547
+   1.904638781213726
+
+K4 =
+   4.987077940638223
+   1.889748727838126
+
+ 4  0.050000   5.249786406232   3.097330187705
+
+========== RESULTADOS FINALES en t = 0.050000 ==========
+x_aprox = 5.249786406231517
+x_exact = 5.249786406256280
+|Err x| = 2.476e-11
+y_aprox = 3.097330187705320
+y_exact = 3.097330187678618
+|Err y| = 2.670e-11
+>> 
